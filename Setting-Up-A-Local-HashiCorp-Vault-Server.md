@@ -236,42 +236,52 @@ Success! Enabled the kv secrets engine at: secret/
 
 >Note that unlike the dev mode, accessing the path created this way does not require the extra `/data` segment. So for both API calls and policies, use the path `/secret/<secret_name>` without the `/data`.
 
-## Enabling The Ethereum Plugin
-A separate OSS project enables a plugin to manage Ethereum wallets: https://github.com/immutability-io/vault-ethereum
-
-Download the release binary for OSX or Ubuntu.
-
-Copy the binary `vault-ethereum` to the plugins folder specified by the configuration file:
+## Enabling The Ethereum HSM Plugin
+After building from the repository source, copy the binary `eth-hsm` to the plugins folder specified by the configuration file:
 ```
-$ cp vault-ethereum /Users/<username>/.vault.d/vault_plugins
+$ cp eth-hsm /Users/<username>/.vault.d/vault_plugins
 ```
 
 Generate a SHA256 hash for the server to verify the binary's authenticity:
 ```
-$ export SHASUM256=$(shasum -a 256 "plugins/vault-ethereum" | cut -d' ' -f1)
+$ export SHASUM256=$(shasum -a 256 "eth-hsm" | cut -d' ' -f1)
 ```
 
 Register the plugin with the vault server:
 ```
-$ ./vault write sys/plugins/catalog/ethereum-plugin sha_256="${SHASUM256}" command="vault-ethereum"
-Success! Data written to: sys/plugins/catalog/ethereum-plugin
+$ ./vault write sys/plugins/catalog/eth-hsm sha_256="${SHASUM256}" command="eth-hsm"
+Success! Data written to: sys/plugins/catalog/eth-hsm
 ```
 
 Activate the plugin as a secret engine on the `/ethereum` path:
 ```
-g$ ./vault secrets enable -path=ethereum -description="Ethereum Signing Wallet" -plugin-name=ethereum-plugin plugin
-Success! Enabled the ethereum-plugin secrets engine at: ethereum/
+g$ ./vault secrets enable -path=ethereum -description="Ethereum HSM Signing Wallet" -plugin-name=eth-hsm plugin
+Success! Enabled the eth-hsm secrets engine at: ethereum/
 ```
 
-### Interacting with the Ethereum Plugin
-Point the plugin at the target blockchain in Kaleido (using the root token):
-```
-$ curl -H "Authorization: Bearer s.LDxyeohQ8BfKDMdTAMgsMmw4" -d '{"rpc_url":"https://zznybhqq48:eMVzeHoHf6weUW5X5-_-ZOydaRNveLwPenmbL2Q4KXo@zzrnrmkrih-zzov8s03mf-rpc.dev2.photic.io","chain_id":"61687103"}' -X PUT http://localhost:8200/v1/ethereum/config |jq
-```
+### Interacting with the eth-hsm Plugin
+The plugin does not interact with the target blockchain. It has very simple responsibilities: sign transactions to submit to an Ethereum blockchain.
 
 Create a new Ethereum account in the vault:
 ```
-$  curl -H "Authorization: Bearer s.LDxyeohQ8BfKDMdTAMgsMmw4" -X LIST http://localhost:8200/v1/ethereum/accounts/ |jq
+$ curl -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" -d '{}' http://localhost:8200/v1/ethereum/accounts/key1 |jq
+{
+  "request_id": "a183425c-0998-0888-c768-8dda4ff60bef",
+  "lease_id": "",
+  "renewable": false,
+  "lease_duration": 0,
+  "data": {
+    "address": "0xb579cbf259a8d36b22f2799eeeae5f3553b11eb7"
+  },
+  "wrap_info": null,
+  "warnings": null,
+  "auth": null
+}
+```
+
+List existing accounts:
+```
+$  curl -H "Authorization: Bearer $TOKEN" -X LIST http://localhost:8200/v1/ethereum/accounts/ |jq
 {
   "request_id": "56c31ef5-9757-1ff4-354e-3b18ecd8ea77",
   "lease_id": "",
@@ -290,60 +300,14 @@ $  curl -H "Authorization: Bearer s.LDxyeohQ8BfKDMdTAMgsMmw4" -X LIST http://loc
 
 Inspect the key for the public address:
 ```
-$  curl -H "Authorization: Bearer s.LDxyeohQ8BfKDMdTAMgsMmw4" http://localhost:8200/v1/ethereum/accounts/key1 |jq
+$  curl -H "Authorization: Bearer $TOKEN" http://localhost:8200/v1/ethereum/accounts/key1 |jq
 {
-  "request_id": "d7de0521-2e1b-5125-f099-7e09db6b611c",
+  "request_id": "a183425c-0998-0888-c768-8dda4ff60bef",
   "lease_id": "",
   "renewable": false,
   "lease_duration": 0,
   "data": {
-    "address": "0xa78e5cf2e708d1e0cd777f109fe670e96373a5bb",
-    "balance": 0,
-    "balance_in_usd": "0",
-    "blacklist": null,
-    "spending_limit_total": "0",
-    "spending_limit_tx": "0",
-    "total_spend": "0",
-    "whitelist": null
-  },
-  "wrap_info": null,
-  "warnings": null,
-  "auth": null
-}
-```
-
-Reverse lookup the account key name given the address:
-```
-$  curl -H "Authorization: Bearer s.LDxyeohQ8BfKDMdTAMgsMmw4" http://localhost:8200/v1/ethereum/addresses/0xa78e5cf2e708d1e0cd777f109fe670e96373a5bb |jq
-{
-  "request_id": "12686f99-9a69-2967-5d1e-a3cbe36b6710",
-  "lease_id": "",
-  "renewable": false,
-  "lease_duration": 0,
-  "data": {
-    "names": [
-      "key1"
-    ]
-  },
-  "wrap_info": null,
-  "warnings": null,
-  "auth": null
-}
-```
-
-List all the Ethereum accounts:
-```
-$  curl -H "Authorization: Bearer s.LDxyeohQ8BfKDMdTAMgsMmw4" -X LIST http://localhost:8200/v1/ethereum/accounts/ |jq
-{
-  "request_id": "f63bc8cf-0cb3-714c-db6c-583c59785d3c",
-  "lease_id": "",
-  "renewable": false,
-  "lease_duration": 0,
-  "data": {
-    "keys": [
-      "key1",
-      "key2"
-    ]
+    "address": "0xb579cbf259a8d36b22f2799eeeae5f3553b11eb7"
   },
   "wrap_info": null,
   "warnings": null,
@@ -353,24 +317,15 @@ $  curl -H "Authorization: Bearer s.LDxyeohQ8BfKDMdTAMgsMmw4" -X LIST http://loc
 
 Use one of the accounts to sign a transaction:
 ```
-$  curl -H "Content-Type: application/json" -H "Authorization: Bearer s.LDxyeohQ8BfKDMdTAMgsMmw4" http://localhost:8200/v1/ethereum/accounts/key1/sign-tx -d '{"data":"0x60fe47b10000000000000000000000000000000000000000000000000000000000000014","gas_limit":30791,"gas_price":0,"nonce":"0x0","address_to":"0xca0fe7354981aeb9d051e2f709055eb50b774087"}' |jq
+$  curl -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" http://localhost:8200/v1/ethereum/accounts/key1/sign -d '{"data":"0x60fe47b10000000000000000000000000000000000000000000000000000000000000014","gas":30791,"gasPrice":0,"nonce":"0x0","to":"0xca0fe7354981aeb9d051e2f709055eb50b774087"}' |jq
 {
-  "request_id": "de4f172c-13c2-806e-8c32-e488db3864fa",
+  "request_id": "4b68c813-eda9-e3c7-4651-e9dbc526bf47",
   "lease_id": "",
   "renewable": false,
   "lease_duration": 0,
   "data": {
-    "address_from": "0xa78e5cf2e708d1e0cd777f109fe670e96373a5bb",
-    "address_to": "0xca0Fe7354981AeB9d051e2F709055eB50B774087",
-    "amount": "0",
-    "amount_in_usd": "0",
-    "gas_limit": "30791",
-    "gas_price": "0",
-    "signed_transaction": "0xf8ae808082784794ca0fe7354981aeb9d051e2f709055eb50b77408780b84a307836306665343762313030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030313484075a8aa2a0a5e850dd2c7e7ae5f093683eb9a6b18f3082e94417c5f57ee9307cc630138568a020ed2455d9ae8c4a970cb1969475eb63b7289e826168057995ec31fcd5fee946",
-    "starting_balance": 0,
-    "starting_balance_in_usd": "0",
-    "total_spend": "0",
-    "transaction_hash": "0x82d8fd612fac24ae301fe9d20de77dce8265c0d538ca690ec5111c107fabad24"
+    "signed_transaction": "0xf888808083015f9094b401069f06a24155774bf8a0f6654ea299c8f68780a460fe47b10000000000000000000000000000000000000000000000000000000000000014840ea23e3fa088f4f5505f6f1da6c9a543863d5c7537e0dfc58618dbf34517c80875283d1e07a0583ecdc23ba3333a3f25611fffe0ec7fb585e9b9af93941f6e3ef8c8ef410698",
+    "transaction_hash": "0x7ac47960a9398ae73b994c46fcb8834068195a2d3468c40a1eaad7ed4a15e68e"
   },
   "wrap_info": null,
   "warnings": null,
@@ -378,6 +333,4 @@ $  curl -H "Content-Type: application/json" -H "Authorization: Bearer s.LDxyeohQ
 }
 ```
 
-Use one of the keys to sign a contract deploy:
-```
-```
+To sign a contract deploy, simply skip the `to` parameter in the JSON payload.

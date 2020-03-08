@@ -1,4 +1,3 @@
-## Using Vault's Data Signing
 Signing with NIST standard curves is supported with the built-in `transit` secret engine. It must first be enabled.
 ```
 $ vault secrets enable transit

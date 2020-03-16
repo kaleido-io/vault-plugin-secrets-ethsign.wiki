@@ -20,36 +20,6 @@ export VAULT_ADDR='http://127.0.0.1:8200'
 export TOKEN=s.44H7AnfV36MOuuskEBJnHEAQ
 ```
 
-## Create Non-Root Access Tokens
-Typical usage of the vault should NOT be done with the root token, which gives the client complete administrative access. More likely customers would configure tokens that are tied to specific access policies.
-
-Define a policy with a file `apps-policy.hcl`:
-```
-# Read-only permit
-path "secret/data/kaleidoSigningKey" {
-  capabilities = [ "read" ]
-}
-```
-
-Create the policy on the server:
-```
-$ vault policy write apps apps-policy.hcl
-```
-
-Then create a token with the access privilege as specified in the policy:
-```
-$ vault token create -policy="apps"
-Key                  Value
----                  -----
-token                s.GJ6iGVxAF1W0IXYSCOfxAri6
-token_accessor       bjirbvWvDBNcUBJBIFkuoT3M
-token_duration       768h
-token_renewable      true
-token_policies       ["apps" "default"]
-identity_policies    []
-policies             ["apps" "default"]
-```
-
 ## Deploy A Non-Dev Vault
 Use the following minimalistic configuration for a non-dev vault server, and save as `config.hcl`:
 ```
@@ -79,6 +49,11 @@ Unseal Key 4: gcMs+4MVksj939NDjCK4aoizaCPB9fz35YdlbgRFR+SH
 Unseal Key 5: nsdsAnBjqLTfHuKsxJh8Q9hhWlh+caxPH3I9bqKz9h+8
 
 Initial Root Token: s.LDxyeohQ8BfKDMdTAMgsMmw4
+```
+
+Log in the vault client with the root token:
+```
+./vault login
 ```
 
 Next is to unseal the server using 3 out of the 5 key shards (because by default the threshold is 3):
@@ -116,4 +91,34 @@ Activate the plugin as a secret engine on the `/ethereum` path:
 ```
 g$ ./vault secrets enable -path=ethereum -description="Ethereum HSM Signing Wallet" -plugin-name=ethsign plugin
 Success! Enabled the ethsign secrets engine at: ethereum/
+```
+
+## Create Non-Root Access Tokens
+Typical usage of the vault should NOT be done with the root token, which gives the client complete administrative access. More likely customers would configure tokens that are tied to specific access policies.
+
+Define a policy with a file `apps-policy.hcl`:
+```
+# Read-only permit
+path "secret/data/kaleidoSigningKey" {
+  capabilities = [ "read" ]
+}
+```
+
+Create the policy on the server:
+```
+$ vault policy write apps apps-policy.hcl
+```
+
+Then create a token with the access privilege as specified in the policy:
+```
+$ vault token create -policy="apps"
+Key                  Value
+---                  -----
+token                s.GJ6iGVxAF1W0IXYSCOfxAri6
+token_accessor       bjirbvWvDBNcUBJBIFkuoT3M
+token_duration       768h
+token_renewable      true
+token_policies       ["apps" "default"]
+identity_policies    []
+policies             ["apps" "default"]
 ```

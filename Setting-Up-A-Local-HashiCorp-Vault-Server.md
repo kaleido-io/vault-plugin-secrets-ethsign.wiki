@@ -89,7 +89,7 @@ Success! Data written to: sys/plugins/catalog/ethsign
 
 Activate the plugin as a secret engine on the `/ethereum` path:
 ```
-g$ ./vault secrets enable -path=ethereum -description="Ethereum HSM Signing Wallet" -plugin-name=ethsign plugin
+$ ./vault secrets enable -path=ethereum -description="Ethereum HSM Signing Wallet" -plugin-name=ethsign plugin
 Success! Enabled the ethsign secrets engine at: ethereum/
 ```
 

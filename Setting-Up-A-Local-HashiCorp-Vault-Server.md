@@ -51,14 +51,13 @@ Unseal Key 5: nsdsAnBjqLTfHuKsxJh8Q9hhWlh+caxPH3I9bqKz9h+8
 Initial Root Token: s.LDxyeohQ8BfKDMdTAMgsMmw4
 ```
 
-Log in the vault client with the root token:
-```
-./vault login
-```
-
-Next is to unseal the server using 3 out of the 5 key shards (because by default the threshold is 3):
+Unseal the server using 3 out of the 5 key shards (because by default the threshold is 3):
 ```
 $ ./vault operator unseal
+```
+Next is to Log in the vault client with the root token:
+```
+./vault login
 ```
 This command must be run 3 times each time inputting a different key chards from the list displayed above.
 
